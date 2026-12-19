@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عميل بوابة الرسائل (/sms-client) — واجب الأسبوع الثامن</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-muted: #64748b;
+      --border: #e2e8f0;
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #ccfbf1;
+      --sky: #0284c7;
+      --sky-soft: #e0f2fe;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, #172554 100%);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(13, 148, 136, 0.25);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand small {
+      display: block;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .mode-switch {
+      display: flex;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.18s;
+      font-family: inherit;
+    }
+    .mode-btn.active {
+      background: var(--teal);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(13, 148, 136, 0.45);
+    }
+
+    /* Container & Tabs */
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--teal); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .badge-count {
+      background: var(--amber);
+      color: #fff;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-pill {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Forms */
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+      transition: 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+    .ltr { direction: ltr; text-align: left; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--teal-dark); }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: var(--navy-2); }
+    .btn-outline {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: var(--ink);
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--navy); }
+    .btn-danger { background: var(--rose-soft); color: var(--rose); border: 1px solid #fecdd3; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+    /* Status banner & badges */
+    .conn-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .conn-box.ok { background: #f0fdfa; border-color: #99f6e4; }
+    .conn-box.err { background: #fff1f2; border-color: #fecdd3; }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .chip-queued { background: var(--amber-soft); color: var(--amber); }
+    .chip-processing { background: var(--sky-soft); color: var(--sky); }
+    .chip-sent { background: var(--teal-soft); color: var(--teal-dark); }
+    .chip-failed { background: var(--rose-soft); color: var(--rose); }
+    .chip-pending { background: var(--amber-soft); color: var(--amber); }
+    .chip-approved { background: var(--teal-soft); color: var(--teal-dark); }
+    .chip-rejected { background: var(--rose-soft); color: var(--rose); }
+
+    /* Lifecycle Timeline */
+    .lifecycle {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .stage {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      transition: 0.2s;
+    }
+    .stage.active {
+      border-color: var(--sky);
+      background: var(--sky-soft);
+    }
+    .stage.done {
+      border-color: var(--teal);
+      background: #f0fdfa;
+    }
+    .stage.fail {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+    }
+    .stage strong { display: block; font-size: 13px; }
+    .stage small { display: block; color: var(--ink-muted); font-size: 11px; margin-top: 2px; }
+
+    /* Queue list */
+    .msg-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      transition: 0.15s;
+    }
+    .msg-item.selected { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.14); }
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .msg-body { font-size: 13px; color: var(--ink-soft); margin: 4px 0 6px; }
+    .msg-meta {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Code / JSON viewer */
+    pre.json-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 0;
+      max-height: 360px;
+    }
+
+    .info-strip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--navy);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+      z-index: 99;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .metric span { font-size: 11.5px; color: var(--ink-muted); display: block; }
+    .metric strong { font-size: 20px; color: var(--navy); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandLogo" title="اضغط 7 نقرات متتالية لفتح وضع المشرف المخفي">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          <path d="M8 10h8M8 14h4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>بوابة الرسائل والتراخيص المزدوجة <span class="mono" style="font-size:12px;color:#5eead4;">/sms-client</span></h1>
+        <small>واجب الأسبوع الثامن · Firebase Auth + RTDB + MethodChannel SmsManager</small>
+      </div>
+    </div>
+
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeSimBtn" onclick="setMode('sim')">وضع المحاكاة التفاعلي</button>
+      <button type="button" class="mode-btn" id="modeLiveBtn" onclick="setMode('live')">ربط Firebase الحقيقي</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Live Firebase Config Bar (visible in live mode) -->
+    <section class="card hidden" id="liveConfigCard">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-pill">FB</span> إعداد الاتصال بمشروع Firebase الحقيقي</h2>
+        <span class="status-chip chip-queued" id="fbAuthBadge">غير متصل</span>
+      </div>
+      <div class="row" style="flex-wrap:wrap;">
+        <div class="field" style="min-width:240px;">
+          <label>Database URL (من Realtime Database)</label>
+          <input id="fbDbUrl" class="ltr" placeholder="https://sms-proxy-week8-default-rtdb.firebaseio.com" />
+        </div>
+        <div class="field" style="min-width:200px;">
+          <label>Firebase Web API Key</label>
+          <input id="fbApiKey" class="ltr" placeholder="AIzaSy..." />
+        </div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;">
+        <div class="field" style="min-width:200px;">
+          <label>البريد الإلكتروني (Email/Password)</label>
+          <input id="fbEmail" class="ltr" type="email" placeholder="admin@smsproxy.local" />
+        </div>
+        <div class="field" style="min-width:180px;">
+          <label>كلمة المرور</label>
+          <input id="fbPass" class="ltr" type="password" placeholder="••••••••" />
+        </div>
+        <div class="field" style="flex:0 0 auto; align-self:flex-end;">
+          <button type="button" class="btn btn-primary" onclick="connectLiveFirebase()">تسجيل الدخول والربط</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--ink-muted);">
+        يستخدم هذا العميل REST API الرسمي لكل من <span class="mono">identitytoolkit.googleapis.com</span> و <span class="mono">Firebase RTDB (?auth=idToken)</span> مباشرةً بدون أي مكتبات CDN خارجية.
+      </div>
+    </section>
+
+    <div class="info-strip" id="modeHint">
+      <strong>وضع المحاكاة التفاعلي نشط:</strong> محمّل مسبقاً ببيانات <code>firebase_rtdb_seed.json</code> ومطابق لقواعد <code>firebase_rtdb_rules.json</code>. جرّب الربط عبر الرقم <code class="mono">+967771112233</code> وإرسال رسالة لتوثيق الدورة <code>queued → processing → sent</code> واختبار منع التصادم الذري (<code>runTransaction</code>). أو بدّل إلى <strong>ربط Firebase الحقيقي</strong> للتعامل مع هاتفك الفعلي!
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="client" onclick="switchTab('client')">1. عميل الإرسال (/sms-client)</button>
+      <button type="button" class="tab-btn" data-tab="activation" onclick="switchTab('activation')">2. التفعيل بدون SMS (WhatsApp)</button>
+      <button type="button" class="tab-btn" data-tab="admin" onclick="switchTab('admin')">
+        3. وضع المشرف المخفي <span class="badge-count" id="pendingBadge">1</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="rtdb" onclick="switchTab('rtdb')">4. مستكشف RTDB والسباق الذري</button>
+    </nav>
+
+    <!-- Metrics -->
+    <section class="metrics">
+      <div class="metric"><span>البوابات المعتمدة</span><strong id="mGateways">1</strong></div>
+      <div class="metric"><span>الطلبات المعلّقة</span><strong id="mPending">1</strong></div>
+      <div class="metric"><span>الرسائل المرسلة</span><strong id="mSent">1</strong></div>
+      <div class="metric"><span>الرسائل قيد الانتظار</span><strong id="mQueued">0</strong></div>
+    </section>
+
+    <!-- TAB 1: CLIENT -->
+    <section id="tab-client" class="grid-2">
+      <div>
+        <!-- Step 1: connectByPhone -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-pill">1</span> الربط بخطوة واحدة عبر رقم البوابة (<span class="mono">connectByPhone</span>)</h2>
+          </div>
+          <div class="row">
+            <input id="gwPhoneInput" class="ltr" value="+967771112233" placeholder="+967771112233" />
+            <button type="button" class="btn btn-dark" style="flex:0 0 auto;" onclick="handleConnectByPhone()">ربط البوابة</button>
+          </div>
+          <div id="connStatusBox" class="conn-box">
+            <div>
+              <strong>غير مربوط ببوابة بعد</strong>
+              <div style="font-size:12px;color:var(--ink-muted);">يبحث في <code>/phone_index/{phone}</code> ثم يتحقق من <code>/gateways</code> و <code>/licenses</code>.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Send SMS -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-pill">2</span> إرسال رسالة SMS عبر طابور Firebase</h2>
+            <span class="mono" style="font-size:11.5px;color:var(--ink-muted);" id="charCount">0 / 160 · 1 جزء</span>
+          </div>
+          <div class="field">
+            <label>رقم المستلم (صيغة E.164 الدولية)</label>
+            <input id="smsTo" class="ltr" value="+967779998877" placeholder="+9677XXXXXXXX" />
+          </div>
+          <div class="field">
+            <label>نص الرسالة</label>
+            <textarea id="smsBody" rows="3" oninput="updateSmsCount()">رمز التحقق الخاص بك هو: 482910 — اختبار واجب الأسبوع الثامن</textarea>
+          </div>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-primary" id="sendSmsBtn" onclick="handleSendSms()" disabled>
+              إدراج في الطابور وإرسال SMS
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="simulateWorkerBtn" onclick="toggleAutoWorker()">
+              المعالج الذري التلقائي: يعمل ✓
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lifecycle Tracker & Queue -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-pill">3</span> توثيق دورة حياة الرسالة</h2>
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportLifecycleReport()">تصدير تقرير التوثيق (MD)</button>
+          </div>
+
+          <div id="selectedMeta" style="font-size:12.5px;color:var(--ink-muted);">
+            اختر رسالة من الطابور أو أرسل رسالة جديدة لمراقبة حالتها لحظياً.
+          </div>
+
+          <div class="lifecycle">
+            <div class="stage" id="stQueued">
+              <strong>queued</strong>
+              <small id="stQueuedTime">—</small>
+            </div>
+            <div class="stage" id="stProcessing">
+              <strong>processing</strong>
+              <small id="stProcessingTime">—</small>
+            </div>
+            <div class="stage" id="stFinal">
+              <strong id="stFinalLabel">sent</strong>
+              <small id="stFinalTime">—</small>
+            </div>
+          </div>
+
+          <div id="selectedDetailBox" style="font-size:12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+            لا توجد رسالة محددة.
+          </div>
+
+          <h3 style="font-size:13.5px;margin:0 0 10px;">سجل الطابور (<span class="mono" id="queuePathLabel">/sms_queue/gw_demo_001</span>)</h3>
+          <div id="queueList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WHATSAPP ACTIVATION -->
+    <section id="tab-activation" class="hidden grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-pill">WA</span> طلب تفعيل جهاز جديد بدون SMS</h2>
+        </div>
+        <div class="field">
+          <label>اسم المالك / الفرع</label>
+          <input id="reqOwner" value="مختبر الشبكات - هاتف الطالب" />
+        </div>
+        <div class="field">
+          <label>رقم شريحة البوابة الجديدة (E.164)</label>
+          <input id="reqPhone" class="ltr" value="+967775551234" />
+        </div>
+        <div class="field">
+          <label>طراز الجهاز (Device Model)</label>
+          <input id="reqModel" class="ltr" value="Xiaomi Redmi Note 13 (Android 15)" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="handleCreateDeviceRequest()">
+          تسجيل الطلب في /device_requests وتوليد رابط WhatsApp
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">معاينة رسالة WhatsApp بدون SMS</h2>
+        </div>
+        <pre class="json-box" id="waPreviewBox">اضغط على زر "تسجيل الطلب" لتوليد كود التفعيل ورابط wa.me الجاهز للمشرف.</pre>
+        <div style="margin-top:12px;" id="waLinkWrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HIDDEN ADMIN MODE -->
+    <section id="tab-admin" class="hidden grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-pill">A</span> طلبات الأجهزة المعلّقة (<span class="mono">/device_requests</span>)</h2>
+        </div>
+        <div id="adminRequestsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-pill">L</span> البوابات والتراخيص النشطة</h2>
+        </div>
+        <div id="adminGatewaysList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RTDB EXPLORER & ATOMIC TRANSACTION RACE TEST -->
+    <section id="tab-rtdb" class="hidden grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-pill">TX</span> اختبار التنافس الذري (<span class="mono">runTransaction</span>)</h2>
+        </div>
+        <p style="font-size:13px;color:var(--ink-soft);margin-top:0;">
+          يحاكي هذا الاختبار <strong>جهازين/خدمتين في الخلفية</strong> يحاولان حجز <strong>نفس الرسالة</strong> في اللحظة ذاتها من الطابور. آلية <code>runTransaction</code> تضمن نجاح طرف واحد فقط وإجهاض (<code>abort</code>) الآخر لمنع تكرار الإرسال!
+        </p>
+        <button type="button" class="btn btn-dark" onclick="runAtomicRaceTest()">تشغيل اختبار التنافس بين 3 عمال متزامنين</button>
+        <div id="raceLogBox" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">لقطة قاعدة البيانات (<span class="mono">firebase_rtdb</span>)</h2>
+          <button type="button" class="btn btn-outline btn-sm" onclick="refreshRtdbView()">تحديث</button>
+        </div>
+        <pre class="json-box" id="rtdbSnapshotBox"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ============== State & Seed (Exact match with firebase/firebase_rtdb_seed.json) ==============
+    const ADMIN_UID = "uid_admin_week8_demo";
+    let mode = "sim"; // 'sim' | 'live'
+    let autoWorker = true;
+    let connectedGatewayId = null;
+    let connectedPhone = null;
+    let selectedMessageId = "msg_demo_sent_001";
+    let liveSession = { dbUrl: "", apiKey: "", idToken: "", uid: "", email: "", pollTimer: null };
+    let logoTaps = 0, lastLogoTap = 0;
+
+    function createInitialDb() {
+      const now = Date.now();
+      return {
+        admins: { [ADMIN_UID]: true },
+        settings: {
+          system_name: "Dual-App SMS Proxy & Licensing System",
+          admin_whatsapp: "+967770000000",
+          default_license_days: 30,
+          default_daily_limit: 200,
+          allow_new_device_requests: true
+        },
+        phone_index: {
+          "+967771112233": {
+            gateway_id: "gw_demo_001",
+            active: true,
+            display_name: "Yemen Gateway Demo 1",
+            updated_at: now - 3600000
+          }
+        },
+        gateways: {
+          gw_demo_001: {
+            gateway_id: "gw_demo_001",
+            device_id: "android_demo_device_001",
+            auth_uid: ADMIN_UID,
+            owner_name: "مختبر الأسبوع الثامن - جهاز تجريبي",
+            device_model: "Pixel 8 Pro (Android 16)",
+            phone_number: "+967771112233",
+            status: "approved",
+            online: true,
+            sim_operator: "Yemen Mobile",
+            sent_today: 1,
+            daily_limit: 200,
+            total_sent: 1,
+            total_failed: 0,
+            last_seen: now
+          }
+        },
+        licenses: {
+          gw_demo_001: {
+            gateway_id: "gw_demo_001",
+            plan: "pro_monthly",
+            status: "active",
+            max_sms_per_day: 200,
+            issued_at: now - 3600000,
+            expires_at: now + 30 * 86400000
+          }
+        },
+        device_requests: {
+          req_demo_pending_001: {
+            request_id: "req_demo_pending_001",
+            device_id: "android_candidate_device_002",
+            requester_uid: ADMIN_UID,
+            owner_name: "جهاز بوابة جديد (بانتظار الموافقة)",
+            phone_number: "+967774445566",
+            device_model: "Samsung Galaxy A55",
+            android_version: "15",
+            activation_code: "ACT-7K4M-9P2Q",
+            status: "pending",
+            whatsapp_sent: true,
+            created_at: now - 600000,
+            updated_at: now - 600000
+          }
+        },
+        sms_queue: {
+          gw_demo_001: {
+            msg_demo_sent_001: {
+              message_id: "msg_demo_sent_001",
+              gateway_id: "gw_demo_001",
+              to: "+967779998877",
+              body: "رسالة تحقق تجريبية من نظام بوابة الرسائل - الأسبوع الثامن",
+              status: "sent",
+              parts: 1,
+              sender_uid: ADMIN_UID,
+              client_ref: "client-web-init-001",
+              claimed_by: "android_demo_device_001",
+              attempts: 1,
+              created_at: now - 120000,
+              claimed_at: now - 118000,
+              sent_at: now - 115500,
+              lifecycle: {
+                queued_at: now - 120000,
+                processing_at: now - 118000,
+                sent_at: now - 115500
+              }
+            }
+          }
+        },
+        audit_logs: {}
+      };
+    }
+
+    let db = createInitialDb();
+
+    // ============== Helpers ==============
+    function normalizePhone(input) {
+      const cleaned = (input || "").replace(/[\s\-\(\)]/g, "");
+      if (cleaned.startsWith("00")) return "+" + cleaned.slice(2);
+      if (cleaned.startsWith("+")) return cleaned;
+      if (/^7\d{8}$/.test(cleaned)) return "+967" + cleaned;
+      return "+" + cleaned;
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return "—";
+      return new Date(ts).toLocaleTimeString("ar-YE", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateSmsCount() {
+      const text = document.getElementById("smsBody").value || "";
+      const hasArabic = /[^\x00-\x7F]/.test(text);
+      const limit = hasArabic ? 70 : 160;
+      const parts = Math.max(1, Math.ceil(text.length / limit));
+      document.getElementById("charCount").textContent = `${text.length} / ${limit} · ${parts} جزء`;
+    }
+
+    // ============== Hidden Admin 7-tap trigger ==============
+    document.getElementById("brandLogo").addEventListener("click", () => {
+      const now = Date.now();
+      logoTaps = (now - lastLogoTap > 3000) ? 1 : logoTaps + 1;
+      lastLogoTap = now;
+      if (logoTaps >= 7) {
+        logoTaps = 0;
+        switchTab("admin");
+        toast("تم فتح وضع المشرف المخفي (7 نقرات)");
+      }
+    });
+
+    // ============== Mode & Tab Switching ==============
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.getElementById("modeSimBtn").classList.toggle("active", mode === "sim");
+      document.getElementById("modeLiveBtn").classList.toggle("active", mode === "live");
+      document.getElementById("liveConfigCard").classList.toggle("hidden", mode !== "live");
+      document.getElementById("simulateWorkerBtn").classList.toggle("hidden", mode !== "sim");
+      document.getElementById("modeHint").innerHTML = mode === "sim"
+        ? `<strong>وضع المحاكاة التفاعلي نشط:</strong> محمّل ببيانات <code>firebase_rtdb_seed.json</code>. جرّب الربط عبر الرقم <code class="mono">+967771112233</code> وإرسال رسالة لمراقبة <code>queued → processing → sent</code>.`
+        : `<strong>وضع Firebase الحقيقي نشط:</strong> أدخل <code>Database URL</code> و <code>Web API Key</code> وحساب Email/Password للاتصال مباشرةً بقاعدة البيانات السحابية وإرسال رسائل SMS حقيقية عبر تطبيق الأندرويد.`;
+      if (mode === "sim" && liveSession.pollTimer) {
+        clearInterval(liveSession.pollTimer);
+        liveSession.pollTimer = null;
+      }
+      renderAll();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      ["client", "activation", "admin", "rtdb"].forEach(id => {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== tabId);
+      });
+      renderAll();
+    }
+
+    // ============== Live Firebase REST API ==============
+    async function fbFetch(path, options = {}) {
+      const base = liveSession.dbUrl.replace(/\/+$/, "");
+      const sep = path.includes("?") ? "&" : "?";
+      const url = `${base}/${path}.json${sep}auth=${encodeURIComponent(liveSession.idToken)}`;
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`RTDB HTTP ${res.status}: ${errText}`);
+      }
+      return res.json();
+    }
+
+    async function connectLiveFirebase() {
+      const dbUrl = document.getElementById("fbDbUrl").value.trim();
+      const apiKey = document.getElementById("fbApiKey").value.trim();
+      const email = document.getElementById("fbEmail").value.trim();
+      const password = document.getElementById("fbPass").value;
+      if (!dbUrl || !apiKey || !email || !password) {
+        toast("يرجى تعبئة جميع حقول Firebase");
+        return;
+      }
+      try {
+        const authRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
+        });
+        const data = await authRes.json();
+        if (!authRes.ok) throw new Error(data.error?.message || "Auth failed");
+
+        liveSession = { dbUrl, apiKey, idToken: data.idToken, uid: data.localId, email, pollTimer: liveSession.pollTimer };
+        const badge = document.getElementById("fbAuthBadge");
+        badge.className = "status-chip chip-sent";
+        badge.textContent = `متصل: ${email}`;
+        toast("تم تسجيل الدخول إلى Firebase Auth بنجاح!");
+        await syncLiveSnapshot();
+        if (liveSession.pollTimer) clearInterval(liveSession.pollTimer);
+        liveSession.pollTimer = setInterval(syncLiveSnapshot, 3000);
+      } catch (e) {
+        toast("فشل الاتصال: " + e.message);
+      }
+    }
+
+    async function syncLiveSnapshot() {
+      if (mode !== "live" || !liveSession.idToken) return;
+      try {
+        const [gws, reqs, idx] = await Promise.all([
+          fbFetch("gateways").catch(() => null),
+          fbFetch("device_requests").catch(() => null),
+          fbFetch("phone_index").catch(() => null)
+        ]);
+        if (gws) db.gateways = gws;
+        if (reqs) db.device_requests = reqs;
+        if (idx) db.phone_index = idx;
+        if (connectedGatewayId) {
+          const q = await fbFetch(`sms_queue/${connectedGatewayId}`).catch(() => null);
+          db.sms_queue[connectedGatewayId] = q || {};
+        }
+        renderAll();
+      } catch (e) {
+        console.warn("Live sync warning:", e);
+      }
+    }
+
+    // ============== Step 1: connectByPhone ==============
+    async function handleConnectByPhone() {
+      const normalized = normalizePhone(document.getElementById("gwPhoneInput").value);
+      const box = document.getElementById("connStatusBox");
+      if (!/^\+[1-9][0-9]{7,14}$/.test(normalized)) {
+        box.className = "conn-box err";
+        box.innerHTML = `<strong>صيغة رقم غير صحيحة</strong><small>استخدم صيغة E.164 مثل +967771112233</small>`;
+        return;
+      }
+
+      try {
+        let indexEntry, gw, lic;
+        if (mode === "live") {
+          if (!liveSession.idToken) throw new Error("سجّل الدخول إلى Firebase أولاً");
+          indexEntry = await fbFetch(`phone_index/${encodeURIComponent(normalized)}`);
+          if (!indexEntry || !indexEntry.active) throw new Error("الرقم غير مسجّل أو غير مفعّل في /phone_index");
+          gw = await fbFetch(`gateways/${indexEntry.gateway_id}`);
+          lic = await fbFetch(`licenses/${indexEntry.gateway_id}`);
+          const q = await fbFetch(`sms_queue/${indexEntry.gateway_id}`);
+          db.phone_index[normalized] = indexEntry;
+          if (gw) db.gateways[indexEntry.gateway_id] = gw;
+          if (lic) db.licenses[indexEntry.gateway_id] = lic;
+          db.sms_queue[indexEntry.gateway_id] = q || {};
+        } else {
+          indexEntry = db.phone_index[normalized];
+          if (!indexEntry || !indexEntry.active) throw new Error("الرقم غير موجود أو معلّق في /phone_index");
+          gw = db.gateways[indexEntry.gateway_id];
+          lic = db.licenses[indexEntry.gateway_id];
+        }
+
+        if (!gw || gw.status !== "approved") throw new Error("البوابة غير معتمدة حالياً");
+        if (!lic || lic.status !== "active" || lic.expires_at <= Date.now()) {
+          throw new Error("ترخيص البوابة غير نشط أو منتهي الصلاحية");
+        }
+
+        connectedGatewayId = gw.gateway_id;
+        connectedPhone = normalized;
+        document.getElementById("sendSmsBtn").disabled = false;
+        document.getElementById("queuePathLabel").textContent = `/sms_queue/${connectedGatewayId}`;
+        box.className = "conn-box ok";
+        box.innerHTML = `
+          <div>
+            <strong>تم الربط بنجاح: ${escapeHtml(gw.owner_name)}</strong>
+            <div style="font-size:12px;color:var(--teal-dark);">
+              Gateway: <span class="mono">${escapeHtml(gw.gateway_id)}</span> · الشبكة: ${escapeHtml(gw.sim_operator)} · الترخيص: ${escapeHtml(lic.plan)}
+            </div>
+          </div>
+          <span class="status-chip chip-sent">${gw.online ? "متصل" : "جاهز"}</span>
+        `;
+        toast(`تم ربط البوابة ${normalized} بخطوة واحدة!`);
+        renderAll();
+      } catch (e) {
+        connectedGatewayId = null;
+        document.getElementById("sendSmsBtn").disabled = true;
+        box.className = "conn-box err";
+        box.innerHTML = `<strong>تعذّر الربط:</strong> <span>${escapeHtml(e.message)}</span>`;
+      }
+    }
+
+    // ============== Step 2: Send SMS -> queued -> processing -> sent ==============
+    async function handleSendSms() {
+      if (!connectedGatewayId) return toast("اربط بوابة أولاً عبر connectByPhone");
+      const to = normalizePhone(document.getElementById("smsTo").value);
+      const body = document.getElementById("smsBody").value.trim();
+      if (!/^\+[1-9][0-9]{7,14}$/.test(to)) return toast("رقم المستلم غير صحيح (E.164)");
+      if (!body) return toast("أدخل نص الرسالة");
+
+      const now = Date.now();
+      const messageId = "msg_" + now + "_" + Math.floor(Math.random() * 900 + 100);
+      const hasArabic = /[^\x00-\x7F]/.test(body);
+      const parts = Math.max(1, Math.ceil(body.length / (hasArabic ? 70 : 160)));
+
+      const payload = {
+        message_id: messageId,
+        gateway_id: connectedGatewayId,
+        to,
+        body,
+        status: "queued",
+        priority: 1,
+        parts,
+        sender_uid: mode === "live" ? liveSession.uid : ADMIN_UID,
+        client_ref: "sms-client-web",
+        attempts: 0,
+        created_at: now,
+        lifecycle: { queued_at: now }
+      };
+
+      try {
+        if (mode === "live") {
+          await fbFetch(`sms_queue/${connectedGatewayId}/${messageId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+        }
+        if (!db.sms_queue[connectedGatewayId]) db.sms_queue[connectedGatewayId] = {};
+        db.sms_queue[connectedGatewayId][messageId] = payload;
+        selectedMessageId = messageId;
+        renderAll();
+        toast("أُدرجت الرسالة في الطابور بحالة queued");
+
+        if (mode === "sim" && autoWorker) {
+          simulateGatewayProcessing(connectedGatewayId, messageId);
+        }
+      } catch (e) {
+        toast("فشل إدراج الرسالة: " + e.message);
+      }
+    }
+
+    function atomicClaimTransaction(gatewayId, messageId, workerDeviceId) {
+      const msg = db.sms_queue[gatewayId]?.[messageId];
+      if (!msg || msg.status !== "queued") {
+        return { committed: false, reason: `aborted (status=${msg?.status || "missing"})` };
+      }
+      const now = Date.now();
+      msg.status = "processing";
+      msg.claimed_by = workerDeviceId;
+      msg.claimed_at = now;
+      msg.attempts = (msg.attempts || 0) + 1;
+      msg.lifecycle = { ...(msg.lifecycle || {}), processing_at: now };
+      return { committed: true, message: msg };
+    }
+
+    function simulateGatewayProcessing(gatewayId, messageId) {
+      const gw = db.gateways[gatewayId];
+      const deviceId = gw?.device_id || "android_sim_worker";
+
+      setTimeout(() => {
+        const claim = atomicClaimTransaction(gatewayId, messageId, deviceId);
+        if (!claim.committed) return;
+        renderAll();
+
+        setTimeout(() => {
+          const msg = db.sms_queue[gatewayId]?.[messageId];
+          if (!msg || msg.status !== "processing" || msg.claimed_by !== deviceId) return;
+          const now = Date.now();
+          msg.status = "sent";
+          msg.sent_at = now;
+          msg.lifecycle = { ...(msg.lifecycle || {}), sent_at: now };
+          if (gw) {
+            gw.sent_today = (gw.sent_today || 0) + 1;
+            gw.total_sent = (gw.total_sent || 0) + 1;
+            gw.last_seen = now;
+          }
+          toast(`تم إرسال الرسالة ${messageId} بنجاح (sent)`);
+          renderAll();
+        }, 1200);
+      }, 750);
+    }
+
+    function toggleAutoWorker() {
+      autoWorker = !autoWorker;
+      document.getElementById("simulateWorkerBtn").textContent =
+        autoWorker ? "المعالج الذري التلقائي: يعمل ✓" : "المعالج الذري التلقائي: متوقف";
+    }
+
+    // ============== WhatsApp Activation (SMS-free) ==============
+    async function handleCreateDeviceRequest() {
+      const ownerName = document.getElementById("reqOwner").value.trim();
+      const phoneNumber = normalizePhone(document.getElementById("reqPhone").value);
+      const deviceModel = document.getElementById("reqModel").value.trim();
+      if (!ownerName || !/^\+[1-9][0-9]{7,14}$/.test(phoneNumber)) {
+        return toast("أدخل اسم المالك ورقماً دولياً صحيحاً");
+      }
+
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const rnd = n => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+      const now = Date.now();
+      const requestId = "req_" + now;
+      const deviceId = "android_" + rnd(8).toLowerCase();
+      const activationCode = `ACT-${rnd(4)}-${rnd(4)}`;
+
+      const reqObj = {
+        request_id: requestId,
+        device_id: deviceId,
+        requester_uid: mode === "live" ? liveSession.uid : ADMIN_UID,
+        owner_name: ownerName,
+        phone_number: phoneNumber,
+        device_model: deviceModel || "Android",
+        android_version: "15",
+        activation_code: activationCode,
+        status: "pending",
+        whatsapp_sent: true,
+        created_at: now,
+        updated_at: now
+      };
+
+      try {
+        if (mode === "live") {
+          if (!liveSession.idToken) throw new Error("سجّل الدخول إلى Firebase أولاً");
+          await fbFetch(`device_requests/${requestId}`, { method: "PUT", body: JSON.stringify(reqObj) });
+        }
+        db.device_requests[requestId] = reqObj;
+
+        const adminWa = (db.settings?.admin_whatsapp || "+967770000000").replace(/[^\d]/g, "");
+        const msgText = [
+          "طلب تفعيل بوابة رسائل (SMS Proxy Gateway)",
+          `الاسم: ${ownerName}`,
+          `رقم البوابة: ${phoneNumber}`,
+          `كود التفعيل: ${activationCode}`,
+          `معرّف الطلب: ${requestId}`,
+          `معرّف الجهاز: ${deviceId}`,
+          `الطراز: ${deviceModel}`
+        ].join("\n");
+        const waUrl = `https://wa.me/${adminWa}?text=${encodeURIComponent(msgText)}`;
+
+        document.getElementById("waPreviewBox").textContent = msgText + "\n\n// Stored at /device_requests/" + requestId;
+        document.getElementById("waLinkWrap").innerHTML = `
+          <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">
+            فتح محادثة WhatsApp للمشرف
+          </a>
+          <button type="button" class="btn btn-outline" onclick="switchTab('admin')">الانتقال لوضع المشرف للموافقة</button>
+        `;
+        toast("تم إنشاء الطلب في /device_requests بدون SMS");
+        renderAll();
+      } catch (e) {
+        toast("خطأ: " + e.message);
+      }
+    }
+
+    // ============== Admin Approve / Reject ==============
+    async function approveRequest(reqId) {
+      const req = db.device_requests[reqId];
+      if (!req) return;
+      const now = Date.now();
+      const gwId = "gw_" + req.device_id.replace(/[^a-zA-Z0-9_]/g, "");
+      const expiresAt = now + 30 * 86400000;
+      const actor = mode === "live" ? liveSession.uid : ADMIN_UID;
+
+      const patch = {
+        [`device_requests/${reqId}/status`]: "approved",
+        [`device_requests/${reqId}/approved_gateway_id`]: gwId,
+        [`device_requests/${reqId}/approved_by`]: actor,
+        [`device_requests/${reqId}/updated_at`]: now,
+        [`gateways/${gwId}`]: {
+          gateway_id: gwId,
+          device_id: req.device_id,
+          auth_uid: req.requester_uid,
+          owner_name: req.owner_name,
+          device_model: req.device_model,
+          phone_number: req.phone_number,
+          status: "approved",
+          online: true,
+          sim_operator: "Verified SIM",
+          sent_today: 0,
+          daily_limit: 200,
+          total_sent: 0,
+          total_failed: 0,
+          last_seen: now
+        },
+        [`licenses/${gwId}`]: {
+          gateway_id: gwId,
+          plan: "pro_monthly",
+          status: "active",
+          max_sms_per_day: 200,
+          issued_at: now,
+          expires_at: expiresAt
+        },
+        [`phone_index/${req.phone_number}`]: {
+          gateway_id: gwId,
+          active: true,
+          display_name: req.owner_name,
+          updated_at: now
+        }
+      };
+
+      try {
+        if (mode === "live") {
+          await fbFetch("", { method: "PATCH", body: JSON.stringify(patch) });
+        }
+        req.status = "approved";
+        db.gateways[gwId] = patch[`gateways/${gwId}`];
+        db.licenses[gwId] = patch[`licenses/${gwId}`];
+        db.phone_index[req.phone_number] = patch[`phone_index/${req.phone_number}`];
+        document.getElementById("gwPhoneInput").value = req.phone_number;
+        toast(`تم اعتماد ${req.phone_number} وإضافته إلى /phone_index!`);
+        renderAll();
+      } catch (e) {
+        toast("فشلت الموافقة: " + e.message);
+      }
+    }
+
+    async function rejectRequest(reqId) {
+      const req = db.device_requests[reqId];
+      if (!req) return;
+      try {
+        if (mode === "live") {
+          await fbFetch(`device_requests/${reqId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "rejected", updated_at: Date.now() })
+          });
+        }
+        req.status = "rejected";
+        toast("تم رفض طلب التفعيل");
+        renderAll();
+      } catch (e) {
+        toast("خطأ: " + e.message);
+      }
+    }
+
+    // ============== Atomic Race Test ==============
+    function runAtomicRaceTest() {
+      const gwId = connectedGatewayId || "gw_demo_001";
+      const now = Date.now();
+      const testId = "msg_race_" + now;
+      if (!db.sms_queue[gwId]) db.sms_queue[gwId] = {};
+      db.sms_queue[gwId][testId] = {
+        message_id: testId,
+        gateway_id: gwId,
+        to: "+967770001122",
+        body: "اختبار حجز ذري متزامن runTransaction",
+        status: "queued",
+        parts: 1,
+        sender_uid: ADMIN_UID,
+        created_at: now,
+        lifecycle: { queued_at: now }
+      };
+
+      const workers = ["worker_service_A", "worker_ui_B", "worker_retry_C"];
+      const results = workers.map(w => ({ worker: w, ...atomicClaimTransaction(gwId, testId, w) }));
+      const winner = results.find(r => r.committed);
+
+      document.getElementById("raceLogBox").innerHTML = results.map(r => `
+        <div class="conn-box ${r.committed ? "ok" : "err"}" style="margin-top:8px;">
+          <span class="mono">${r.worker}</span>
+          <strong>${r.committed ? "COMMITTED ✓ — فاز بالحجز الذري" : "ABORTED ✕ — تم منع الإرسال المزدوج"}</strong>
+        </div>
+      `).join("") + `<div style="font-size:12px;color:var(--ink-muted);margin-top:8px;">المعرف: <span class="mono">${testId}</span> · الفائز: <span class="mono">${winner?.worker}</span></div>`;
+
+      selectedMessageId = testId;
+      renderAll();
+    }
+
+    // ============== Export Lifecycle Report ==============
+    function exportLifecycleReport() {
+      const gwId = connectedGatewayId || "gw_demo_001";
+      const msg = db.sms_queue[gwId]?.[selectedMessageId];
+      if (!msg) return toast("اختر رسالة أولاً");
+      const lc = msg.lifecycle || {};
+      const claimLatency = (lc.processing_at && lc.queued_at) ? (lc.processing_at - lc.queued_at) + " ms" : "—";
+      const sendLatency = (lc.sent_at && lc.processing_at) ? (lc.sent_at - lc.processing_at) + " ms" : "—";
+      const md = [
+        `# تقرير توثيق دورة حياة رسالة SMS`,
+        `- **معرّف الرسالة:** \`${msg.message_id}\``,
+        `- **البوابة:** \`${msg.gateway_id}\``,
+        `- **المستلم:** \`${msg.to}\``,
+        `- **النص:** ${msg.body}`,
+        `- **الحالة النهائية:** \`${msg.status}\``,
+        `- **الجهاز الحاجز (claimed_by):** \`${msg.claimed_by || "-"}\``,
+        `- **وقت الإدراج (queued):** ${fmtTime(lc.queued_at)}`,
+        `- **وقت الحجز (processing):** ${fmtTime(lc.processing_at)} (زمن الحجز: ${claimLatency})`,
+        `- **وقت الإرسال (sent):** ${fmtTime(lc.sent_at)} (زمن الإرسال: ${sendLatency})`,
+      ].join("\n");
+
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sms_lifecycle_${msg.message_id}.md`;
+      a.click();
+      toast("تم تنزيل تقرير التوثيق بصيغة Markdown");
+    }
+
+    // ============== Renderers ==============
+    function renderAll() {
+      const gateways = Object.values(db.gateways || {});
+      const requests = Object.values(db.device_requests || {}).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+      const pendingCount = requests.filter(r => r.status === "pending").length;
+      const allMsgs = Object.values(db.sms_queue || {}).flatMap(bucket => Object.values(bucket || {}));
+
+      document.getElementById("mGateways").textContent = gateways.filter(g => g.status === "approved").length;
+      document.getElementById("mPending").textContent = pendingCount;
+      document.getElementById("pendingBadge").textContent = pendingCount;
+      document.getElementById("mSent").textContent = allMsgs.filter(m => m.status === "sent").length;
+      document.getElementById("mQueued").textContent = allMsgs.filter(m => m.status === "queued").length;
+
+      // Render Queue
+      const activeGw = connectedGatewayId || Object.keys(db.sms_queue)[0] || "gw_demo_001";
+      const msgs = Object.values(db.sms_queue[activeGw] || {}).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+      document.getElementById("queueList").innerHTML = msgs.length
+        ? msgs.map(m => `
+          <div class="msg-item ${m.message_id === selectedMessageId ? "selected" : ""}" onclick="selectedMessageId='${escapeHtml(m.message_id)}'; renderAll();">
+            <div class="msg-top">
+              <strong class="mono">${escapeHtml(m.to)}</strong>
+              <span class="status-chip chip-${escapeHtml(m.status)}">${escapeHtml(m.status)}</span>
+            </div>
+            <div class="msg-body">${escapeHtml(m.body)}</div>
+            <div class="msg-meta">
+              <span class="mono">${escapeHtml(m.message_id)}</span>
+              <span>${m.claimed_by ? "الحاجز: " + escapeHtml(m.claimed_by) : "غير محجوزة"}</span>
+              <span>${fmtTime(m.created_at)}</span>
+            </div>
+          </div>
+        `).join("")
+        : `<div style="text-align:center;color:var(--ink-muted);padding:20px;">لا توجد رسائل في الطابور بعد.</div>`;
+
+      // Render Selected Lifecycle
+      const sel = db.sms_queue[activeGw]?.[selectedMessageId] || msgs[0];
+      const stQ = document.getElementById("stQueued");
+      const stP = document.getElementById("stProcessing");
+      const stF = document.getElementById("stFinal");
+      stQ.className = "stage"; stP.className = "stage"; stF.className = "stage";
+      if (sel) {
+        const lc = sel.lifecycle || {};
+        document.getElementById("selectedMeta").innerHTML = `الرسالة المحددة: <strong class="mono">${escapeHtml(sel.message_id)}</strong> → <strong class="mono">${escapeHtml(sel.to)}</strong>`;
+        stQ.classList.add("done");
+        document.getElementById("stQueuedTime").textContent = fmtTime(lc.queued_at || sel.created_at);
+        if (sel.status === "processing") {
+          stP.classList.add("active");
+          document.getElementById("stProcessingTime").textContent = fmtTime(lc.processing_at || sel.claimed_at);
+          document.getElementById("stFinalLabel").textContent = "sent";
+          document.getElementById("stFinalTime").textContent = "بانتظار التأكيد...";
+        } else if (sel.status === "sent") {
+          stP.classList.add("done");
+          stF.classList.add("done");
+          document.getElementById("stProcessingTime").textContent = fmtTime(lc.processing_at || sel.claimed_at);
+          document.getElementById("stFinalLabel").textContent = "sent ✓";
+          document.getElementById("stFinalTime").textContent = fmtTime(lc.sent_at || sel.sent_at);
+        } else if (sel.status === "failed") {
+          stP.classList.add("done");
+          stF.classList.add("fail");
+          document.getElementById("stFinalLabel").textContent = "failed ✕";
+          document.getElementById("stFinalTime").textContent = fmtTime(lc.failed_at || sel.failed_at);
+        } else {
+          document.getElementById("stProcessingTime").textContent = "بانتظار runTransaction";
+          document.getElementById("stFinalLabel").textContent = "sent";
+          document.getElementById("stFinalTime").textContent = "—";
+        }
+        document.getElementById("selectedDetailBox").innerHTML = `
+          <div><strong>المحجوز بواسطة (claimed_by):</strong> <span class="mono">${escapeHtml(sel.claimed_by || "—")}</span> · <strong>الأجزاء:</strong> ${sel.parts || 1} · <strong>المحاولات:</strong> ${sel.attempts || 0}</div>
+        `;
+      }
+
+      // Admin Requests
+      document.getElementById("adminRequestsList").innerHTML = requests.map(r => `
+        <div class="msg-item">
+          <div class="msg-top">
+            <strong>${escapeHtml(r.owner_name)}</strong>
+            <span class="status-chip chip-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+          </div>
+          <div class="msg-body">
+            الرقم: <span class="mono">${escapeHtml(r.phone_number)}</span> · كود التفعيل: <strong class="mono">${escapeHtml(r.activation_code)}</strong><br/>
+            الجهاز: ${escapeHtml(r.device_model)} (<span class="mono">${escapeHtml(r.device_id)}</span>)
+          </div>
+          ${r.status === "pending" ? `
+            <div class="row-wrap">
+              <button type="button" class="btn btn-primary btn-sm" onclick="approveRequest('${escapeHtml(r.request_id)}')">موافقة وتفعيل (30 يوم)</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="rejectRequest('${escapeHtml(r.request_id)}')">رفض</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+
+      // Admin Gateways
+      document.getElementById("adminGatewaysList").innerHTML = gateways.map(g => {
+        const lic = db.licenses[g.gateway_id];
+        return `
+          <div class="msg-item">
+            <div class="msg-top">
+              <strong>${escapeHtml(g.owner_name)}</strong>
+              <span class="status-chip chip-${g.status === "approved" ? "approved" : "rejected"}">${escapeHtml(g.status)}</span>
+            </div>
+            <div class="msg-meta">
+              <span class="mono">${escapeHtml(g.phone_number)}</span>
+              <span class="mono">${escapeHtml(g.gateway_id)}</span>
+              <span>الخطة: ${escapeHtml(lic?.plan || "—")}</span>
+              <span>المرسل: ${g.total_sent || 0}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      refreshRtdbView();
+    }
+
+    function refreshRtdbView() {
+      document.getElementById("rtdbSnapshotBox").textContent = JSON.stringify(db, null, 2);
+    }
+
+    // Init
+    updateSmsCount();
+    renderAll();
+  </script>
+</body>
+</html>

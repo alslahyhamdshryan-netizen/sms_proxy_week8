@@ -1,0 +1,78 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "false"
+      }
+    },
+
+    "settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".validate": "newData.hasChildren(['admin_whatsapp', 'default_license_days', 'default_daily_limit'])"
+    },
+
+    "phone_index": {
+      "$phone": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "$phone.matches(/^\\+[1-9][0-9]{7,14}$/) && newData.hasChildren(['gateway_id', 'active', 'updated_at']) && newData.child('gateway_id').isString() && newData.child('active').isBoolean()"
+      }
+    },
+
+    "gateways": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["phone_number", "device_id", "status", "auth_uid"],
+      "$gatewayId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || data.child('auth_uid').val() === auth.uid)",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (data.exists() && data.child('auth_uid').val() === auth.uid && newData.child('status').val() === data.child('status').val() && newData.child('phone_number').val() === data.child('phone_number').val() && newData.child('device_id').val() === data.child('device_id').val() && newData.child('daily_limit').val() === data.child('daily_limit').val() && newData.child('auth_uid').val() === data.child('auth_uid').val()))",
+        ".validate": "newData.hasChildren(['gateway_id', 'device_id', 'phone_number', 'status', 'auth_uid']) && newData.child('status').val().matches(/^(approved|suspended|revoked)$/) && newData.child('phone_number').val().matches(/^\\+[1-9][0-9]{7,14}$/)"
+      }
+    },
+
+    "licenses": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$gatewayId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('gateways').child($gatewayId).child('auth_uid').val() === auth.uid)",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['gateway_id', 'plan', 'status', 'max_sms_per_day', 'expires_at']) && newData.child('status').val().matches(/^(active|expired|suspended)$/) && newData.child('max_sms_per_day').isNumber() && newData.child('max_sms_per_day').val() > 0"
+      }
+    },
+
+    "device_requests": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["status", "device_id", "phone_number", "requester_uid"],
+      "$requestId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || data.child('requester_uid').val() === auth.uid)",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.child('requester_uid').val() === auth.uid && newData.child('status').val() === 'pending' && root.child('settings').child('allow_new_device_requests').val() === true))",
+        ".validate": "newData.hasChildren(['request_id', 'device_id', 'requester_uid', 'phone_number', 'activation_code', 'status', 'created_at']) && newData.child('status').val().matches(/^(pending|approved|rejected)$/) && newData.child('phone_number').val().matches(/^\\+[1-9][0-9]{7,14}$/) && newData.child('activation_code').isString() && newData.child('activation_code').val().length >= 8"
+      }
+    },
+
+    "sms_queue": {
+      "$gatewayId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('gateways').child($gatewayId).child('auth_uid').val() === auth.uid)",
+        ".indexOn": ["status", "created_at", "sender_uid"],
+        "$messageId": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('gateways').child($gatewayId).child('auth_uid').val() === auth.uid || data.child('sender_uid').val() === auth.uid)",
+
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.child('sender_uid').val() === auth.uid && newData.child('status').val() === 'queued' && root.child('gateways').child($gatewayId).child('status').val() === 'approved' && root.child('licenses').child($gatewayId).child('status').val() === 'active' && root.child('licenses').child($gatewayId).child('expires_at').val() > now) || (data.exists() && root.child('gateways').child($gatewayId).child('auth_uid').val() === auth.uid && ((data.child('status').val() === 'queued' && newData.child('status').val() === 'processing' && newData.child('claimed_by').val() === root.child('gateways').child($gatewayId).child('device_id').val()) || (data.child('status').val() === 'processing' && data.child('claimed_by').val() === root.child('gateways').child($gatewayId).child('device_id').val() && newData.child('status').val().matches(/^(sent|failed)$/)))))",
+
+          ".validate": "newData.hasChildren(['message_id', 'gateway_id', 'to', 'body', 'status', 'sender_uid', 'created_at']) && newData.child('gateway_id').val() === $gatewayId && newData.child('to').val().matches(/^\\+[1-9][0-9]{7,14}$/) && newData.child('body').isString() && newData.child('body').val().length >= 1 && newData.child('body').val().length <= 1600 && newData.child('status').val().matches(/^(queued|processing|sent|failed)$/) && (!data.exists() || (newData.child('to').val() === data.child('to').val() && newData.child('body').val() === data.child('body').val() && newData.child('sender_uid').val() === data.child('sender_uid').val() && newData.child('created_at').val() === data.child('created_at').val()))"
+        }
+      }
+    },
+
+    "audit_logs": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$logId": {
+        ".write": "auth != null && !data.exists() && newData.child('actor_uid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['action', 'actor_uid', 'timestamp']) && newData.child('action').isString() && newData.child('timestamp').isNumber()"
+      }
+    }
+  }
+}

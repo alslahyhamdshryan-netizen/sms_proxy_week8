@@ -1,0 +1,108 @@
+{
+  "admins": {
+    "REPLACE_WITH_ADMIN_UID": true
+  },
+  "settings": {
+    "system_name": "Dual-App SMS Proxy & Licensing System",
+    "admin_whatsapp": "+967770000000",
+    "default_license_days": 30,
+    "default_daily_limit": 200,
+    "min_app_version": "1.0.0",
+    "queue_lock_timeout_sec": 90,
+    "allow_new_device_requests": true,
+    "updated_at": 1797638400000
+  },
+  "phone_index": {
+    "+967771112233": {
+      "gateway_id": "gw_demo_001",
+      "active": true,
+      "display_name": "Yemen Gateway Demo 1",
+      "updated_at": 1797638400000
+    }
+  },
+  "gateways": {
+    "gw_demo_001": {
+      "gateway_id": "gw_demo_001",
+      "device_id": "android_demo_device_001",
+      "auth_uid": "REPLACE_WITH_ADMIN_UID",
+      "owner_name": "مختبر الأسبوع الثامن - جهاز تجريبي",
+      "device_model": "Pixel 8 Pro (Android 16)",
+      "phone_number": "+967771112233",
+      "status": "approved",
+      "online": true,
+      "sim_operator": "Yemen Mobile",
+      "battery_level": 88,
+      "sent_today": 1,
+      "daily_limit": 200,
+      "total_sent": 1,
+      "total_failed": 0,
+      "app_version": "1.0.0",
+      "created_at": 1797634800000,
+      "approved_at": 1797635100000,
+      "approved_by": "REPLACE_WITH_ADMIN_UID",
+      "last_seen": 1797638400000
+    }
+  },
+  "licenses": {
+    "gw_demo_001": {
+      "gateway_id": "gw_demo_001",
+      "plan": "pro_monthly",
+      "status": "active",
+      "max_sms_per_day": 200,
+      "issued_at": 1797635100000,
+      "expires_at": 1800227100000,
+      "issued_by": "REPLACE_WITH_ADMIN_UID",
+      "notes": "ترخيص تجريبي صالح لمدة 30 يوماً"
+    }
+  },
+  "device_requests": {
+    "req_demo_pending_001": {
+      "request_id": "req_demo_pending_001",
+      "device_id": "android_candidate_device_002",
+      "requester_uid": "REPLACE_WITH_ADMIN_UID",
+      "owner_name": "جهاز بوابة جديد (بانتظار الموافقة)",
+      "phone_number": "+967774445566",
+      "device_model": "Samsung Galaxy A55",
+      "android_version": "15",
+      "activation_code": "ACT-7K4M-9P2Q",
+      "status": "pending",
+      "whatsapp_sent": true,
+      "created_at": 1797637800000,
+      "updated_at": 1797637800000
+    }
+  },
+  "sms_queue": {
+    "gw_demo_001": {
+      "msg_demo_sent_001": {
+        "message_id": "msg_demo_sent_001",
+        "gateway_id": "gw_demo_001",
+        "to": "+967779998877",
+        "body": "رسالة تحقق تجريبية من نظام بوابة الرسائل - الأسبوع الثامن",
+        "status": "sent",
+        "priority": 1,
+        "parts": 1,
+        "sender_uid": "REPLACE_WITH_ADMIN_UID",
+        "client_ref": "client-web-init-001",
+        "claimed_by": "android_demo_device_001",
+        "created_at": 1797638000000,
+        "claimed_at": 1797638002000,
+        "sent_at": 1797638004500,
+        "attempts": 1,
+        "lifecycle": {
+          "queued_at": 1797638000000,
+          "processing_at": 1797638002000,
+          "sent_at": 1797638004500
+        }
+      }
+    }
+  },
+  "audit_logs": {
+    "log_init_001": {
+      "action": "seed_initialized",
+      "actor_uid": "REPLACE_WITH_ADMIN_UID",
+      "target": "gw_demo_001",
+      "details": "تم استيراد بيانات البداية لنظام بوابة الرسائل والتراخيص المزدوج",
+      "timestamp": 1797638400000
+    }
+  }
+}

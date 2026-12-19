@@ -1,0 +1,32 @@
+name: sms_proxy_app
+description: Dual-App SMS Proxy & Licensing Gateway (Android Flutter App) - Week 8
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # Firebase SDK (Flutter >= 3.44 / Dart >= 3.12, Android BoM 35, minSdk 24)
+  # If building with Flutter 3.27-3.41, switch to:
+  # firebase_core: ^4.12.1 | firebase_auth: ^6.5.6 | firebase_database: ^12.0.0
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  firebase_database: ^13.1.0
+  permission_handler: ^12.0.1
+  shared_preferences: ^2.5.3
+  url_launcher: ^6.3.2
+  device_info_plus: ^12.1.0
+  crypto: ^3.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

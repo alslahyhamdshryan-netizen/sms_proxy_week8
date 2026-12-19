@@ -1,0 +1,12 @@
+{
+  "name": "sms-client-week8",
+  "version": "1.0.0",
+  "description": "Dual-App SMS Proxy Client (/sms-client) — Week 8 Assignment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
